@@ -1,9 +1,8 @@
-# murph-voice-test
+# Day Planner
 
-A test page for talking to Murph, the assistant in a personal day planner. It checks that the microphone, live voice and sound line work in a phone browser.
+The screens of a personal day planner. They hold no personal data and no keys. The page stays empty until its owner opens a private link on their own phone; that link is kept only in that phone's browser.
 
-- `index.html`: the page
-- `voice.js`: microphone, live voice connection and playback
-- `sky.js`: the live sky, drawn from the sun's real height
-
-There are no keys or personal data in this repository. The page only connects after its owner opens a private link on their own phone, and that link is kept in that phone's browser.
+- `index.html`: Today, Term, Jobs, Setup and Murph, the assistant
+- `classic.html`: inbox, full calendar, projects, study spots and all settings
+- `link.js`: the private connection to the owner's own planner
+- `live.js`: talking to Murph out loud
