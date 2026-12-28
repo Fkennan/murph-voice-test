@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <script src="link.js?7c5f898f" data-front="1"></script>
 <script>
 try {
@@ -2911,6 +2911,8 @@ display: block;
 display: flex;
 align-items: center;
 }
+.how { margin: var(--s3) 0; padding-left: 22px; font-size: var(--t2); line-height: 1.5; }
+.how li { margin: 6px 0; }
 </style>
 <div id="mtop"></div><button id="nudge" data-part="today.notice"><span></span><span></span></button>
 <nav id="bar" aria-label="Main"><div id="tabs"></div><div id="toast" role="status"><span></span><button id="undo">Undo</button></div><button id="mic" aria-label="Ask Murph"></button></nav>
@@ -8234,8 +8236,7 @@ const INSIDE = () => [
 ['Morning plan', 'Reminders', { p: 'reminders' }, 'daily brief wake up overview notification'],
 ['Quiet hours', 'Reminders', { p: 'reminders' }, 'do not disturb night sleep silence mute notifications'],
 ['Send a test alert', 'Reminders', { p: 'reminders' }, 'notifications not working check'],
-['Bark', 'Reminders', { do: 'bark' }, 'notifications banners iphone connect push'],
-['ntfy', 'Reminders', { do: 'ntfy' }, 'notifications topic push'],
+['Alerts from this app', 'Reminders', { p: 'reminders' }, 'notifications banners iphone push bark ntfy icon name logo'],
 ['Lunch and dinner', 'Meals and hours', { p: 'sday' }, 'eat food meal break'],
 ['Weekend hours', 'Meals and hours', { p: 'sday' }, 'saturday sunday start stop'],
 ['Most work in one day', 'Meals and hours', { p: 'sday' }, 'limit max maximum hours cap'],
@@ -12483,7 +12484,7 @@ q.on
 '<p class="sm">Your own reminders, the morning plan, gym and flights still come on time.</p>'
 : ''
 }</section>` +
-`<section data-part="reminders.phone"><h3>On this phone</h3>${ln('Send a test', 'Check that alerts come through', null, { do: 'test' })}${ln('Bark', ST.hasBark ? 'Connected' : 'Real iPhone banners, free', null, { do: 'bark' })}${ln('ntfy', ST.hasBark ? 'Only used if Bark can’t deliver' : 'Your private topic', null, { do: 'ntfy' })}</section>`,
+`<section data-part="reminders.phone"><h3>On this phone</h3>${swt('Alerts from this app', pushOn() ? 'They come with the Planner name and icon' : 'Shown with the Planner name and icon', pushOn(), { do: 'push' })}${ln('Send a test', 'Check that alerts come through', null, { do: 'test' })}${otherAlerts()}</section>`,
 };
 };
 const REP = { daily: ', every day', weekdays: ', weekdays', weekly: ', every week' },
@@ -12652,6 +12653,92 @@ if (v.a === v.b) throw Error('Start and end can’t be the same time.');
 await thenSay(change('setQuietHours', true, v.a, v.b));
 });
 };
+const canPush = () => 'PushManager' in window && 'Notification' in window && !!navigator.serviceWorker,
+PUSH_END = 'pushEnd', // the end of this phone's address, to know it again in ST.push
+pushOn = () => {
+const mine = store(PUSH_END);
+return !!mine && (ST.push || []).includes(mine);
+},
+otherAlerts = () =>
+(ST.hasBark ? ln('Turn Bark off', pushOn() ? 'You don’t need it any more' : 'It brings your alerts right now', null, { do: 'barkoff' }) : pushOn() ? '' : ln('Bark', 'Another free app for alerts', null, { do: 'bark' })) +
+(ST.hasBark || pushOn() ? '' : ln('ntfy', 'What brings your alerts right now', null, { do: 'ntfy' }));
+function store(k, v) {
+try {
+if (v === undefined) return localStorage.getItem(k) || '';
+v ? localStorage.setItem(k, v) : localStorage.removeItem(k);
+} catch (e) {}
+return '';
+}
+const helperReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(Error('The app is still getting ready. Close it, open it again and try once more.')), 9000))]);
+const keyBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function pushStart() {
+if ((await Notification.requestPermission()) !== 'granted') throw Error('Alerts are blocked. On your iPhone open Settings, Notifications, Planner, and allow them.');
+toast('Turning on…');
+const reg = await helperReady(),
+{ k } = JSON.parse(await api('pushKey')),
+old = await reg.pushManager.getSubscription();
+if (old) await old.unsubscribe();
+const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) });
+store(PUSH_END, sub.endpoint.slice(-16));
+try {
+take(await api('addPush', JSON.stringify(sub)));
+} catch (e) {
+store(PUSH_END, '');
+throw e;
+}
+}
+A.push = async () => {
+if (pushOn()) {
+const end = store(PUSH_END);
+try {
+take(await api('removePush', end));
+store(PUSH_END, '');
+redo();
+toast(ST.hasBark ? 'Off. Bark brings your alerts again.' : 'Off');
+} catch (e) {
+oops(e);
+}
+return;
+}
+if (!canPush()) return pushHow();
+try {
+await pushStart();
+redo();
+reveal(
+`<h2 id="sh">Did it arrive?</h2><p>A first alert is on its way. It says “Alerts are on” and has the Planner icon.</p><div class="acts"><button class="btn" data-shut>Not yet</button><button class="btn p" id="pgot">It’s here</button></div>`,
+);
+$('pgot').onclick = () => {
+shut();
+if (ST.hasBark) barkOff('Bark is off. You can delete the Bark app now.');
+};
+} catch (e) {
+oops(e);
+}
+};
+function pushHow() {
+reveal(
+`<h2 id="sh">Add the app once more</h2><p>Your iPhone only allows this for a freshly added icon. It takes a minute and nothing is lost.</p><ol class="how"><li>Copy your link below.</li><li>Open Safari, paste it in the address bar and go.</li><li>Tap Share, then Add to Home Screen, then Add.</li><li>Open the new icon, go to Setup, Reminders, and turn this on.</li><li>Delete the old icon.</li></ol><div class="acts"><button class="btn" data-shut>Later</button><button class="btn p" id="phow">Copy my link</button></div>`,
+);
+$('phow').onclick = () =>
+navigator.clipboard.writeText(Planner.link()).then(
+() => toast('Copied. Now open Safari.'),
+() => toast('Copy it in Setup, Your private link.'),
+);
+}
+const barkOff = (say) => api('setBarkKey', '').then((s) => (take(s), redo(), toast(say)), oops);
+A.barkoff = () =>
+pushOn()
+? barkOff('Bark is off. You can delete the Bark app now.')
+: ask('Turn Bark off?', 'Alerts would only come through ntfy. Turn on “Alerts from this app” first to keep getting them here.', 'Turn off', () => barkOff('Bark is off'));
+setTimeout(async () => {
+if (!store(PUSH_END) || !canPush() || Notification.permission !== 'granted') return;
+try {
+const sub = await (await helperReady()).pushManager.getSubscription(),
+end = sub ? sub.endpoint.slice(-16) : '';
+if (end && !((ST || {}).push || []).includes(end)) take(await api('addPush', JSON.stringify(Object.assign(sub.toJSON(), { quiet: 1 }))));
+store(PUSH_END, end);
+} catch (e) {}
+}, 12000);
 A.test = () => api('sendTestPush').then(() => toast('Sent. It should land in a few seconds.'), oops);
 A.bark = () =>
 form(

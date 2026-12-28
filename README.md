@@ -4,5 +4,6 @@ The screens of a personal day planner. They hold no personal data and no keys. T
 
 - `index.html`: every screen, and Murph, the assistant
 - `link.js`: the private connection to the owner's own planner
-- `sw.js`: keeps a copy of these files on the phone, so the app opens with no internet
+- `sw.js`: keeps a copy of these files on the phone, so the app opens with no internet, and shows its alerts
+- `manifest.json`: the name and icon of the home screen app, and of its alerts
 - `live.js`: talking to Murph out loud

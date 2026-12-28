@@ -1,4 +1,4 @@
-/* Keeps a copy of the app's own files on the phone, so it opens with no internet. It holds no planner data.
+/* Shows the planner's alerts (at the end), and keeps a copy of the app's own files on the phone, so it opens with no internet. It holds no planner data.
    The saved page opens at once, with no waiting for the internet. Each opening also looks for a newer page, saves it with
    every file it needs, and tells the app, which moves to it the next time it is reopened. Opening with ?safe asks the
    internet first. Raise V to throw every old copy away. */
@@ -82,4 +82,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (/^[\w-]+\.(js|png)$/.test(p) && p !== 'sw.js') e.respondWith(file(q));
+});
+
+/* An alert from the planner. Newer iPhones show it by themselves; everywhere else this does. */
+self.addEventListener('push', (e) => {
+  let n = {};
+  try {
+    n = e.data.json().notification || {};
+  } catch (x) {}
+  e.waitUntil(self.registration.showNotification(n.title || 'Planner', { body: n.body || '', icon: 'icon.png' }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((L) => (L.length ? L[0].focus() : self.clients.openWindow(HOME))));
 });

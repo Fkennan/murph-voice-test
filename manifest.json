@@ -1,0 +1,10 @@
+{
+  "id": "./planner",
+  "name": "Planner",
+  "short_name": "Planner",
+  "description": "Your day, your term and Murph",
+  "display": "standalone",
+  "background_color": "#14233c",
+  "theme_color": "#14233c",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }]
+}
