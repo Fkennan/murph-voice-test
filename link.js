@@ -217,6 +217,8 @@
   const many = (ops, ms) =>
     ask({ app: 'many', ops }, ms).then((r) => ({ state: r.state, said: r.said.map((x) => (x === 1 ? 1 : fail(x.error, { again: x.again }))) }));
   window.Planner = {
+    /* the address in the "Hey Murph" shortcut; what he says goes on the end */
+    hey: (k) => link.u + '?talk=1&key=' + k + '&cmd=',
     link: () =>
       link
         ? location.origin +

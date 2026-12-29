@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
-<script src="link.js?7c5f898f" data-front="1"></script>
+<script src="link.js?d2982f6c" data-front="1"></script>
 <script>
 try {
   /* his own colours and sizes, before the first picture */
@@ -6884,6 +6884,7 @@ title: 'Murph',
 part: 'setup.murph',
 rows: [
 { part: 'setup.changes', icon: 'star', name: 'Your changes', now: nowOf.changes(), to: { p: 'changes' }, words: 'customize customise look theme colors colours design hide rename undo normal reset layout ideas' },
+{ part: 'setup.hey', icon: 'mic', name: 'Hey Murph', now: 'Ask without opening the app', to: { p: 'hey' }, words: 'siri shortcut voice wake word hands free lock screen microphone permission' },
 { part: 'setup.memory', icon: 'mic', name: 'What Murph remembers', now: nowOf.memory(), to: { p: 'memory' }, words: 'memory facts forget about me' },
 { part: 'setup.ai', icon: 'star', name: 'Murph’s AI', now: nowOf.brain(), to: { p: 'brain' }, words: 'gemini claude key model api assistant' },
 ],
@@ -8246,6 +8247,7 @@ const INSIDE = () => [
 ['New Canvas link', 'Canvas, email and Google', { do: 'clink' }, 'feed broken reconnect calendar'],
 ['Gemini key', 'Murph’s AI', { do: 'key', x: 'g' }, 'google api free'],
 ['Claude key', 'Murph’s AI', { do: 'key', x: 'c' }, 'anthropic api'],
+['Stop the microphone question', 'Hey Murph', { p: 'hey' }, 'permission allow mic popup asks every time siri'],
 ['Disconnect this phone', 'Your private link', { do: 'poff' }, 'log out sign out reset remove forget'],
 ];
 A.murph = () => call();
@@ -13150,6 +13152,40 @@ take(await api('setCanvasLink', v.u));
 toast('Canvas is connected');
 },
 );
+P.hey = () => ({
+t: 'Hey Murph',
+s: 'Say it once, then talk back and forth. The app stays closed.',
+h:
+'<section data-part="hey.make"><h3>1. Make the shortcut</h3><ol class="how">' +
+'<li>Tap Copy the link below.</li>' +
+'<li>Open the Shortcuts app, tap +, and name it Murph.</li>' +
+'<li>Add <b>Repeat</b> and set it to 20 times. Everything below goes inside it, above End Repeat.</li>' +
+'<li>Add <b>Dictate Text</b>.</li>' +
+'<li>Add <b>URL Encode</b>.</li>' +
+'<li>Add <b>Get Contents of URL</b>. Paste the link in its URL box. With the cursor still at the very end, pick <b>URL Encoded Text</b> above the keyboard.</li>' +
+'<li>Add <b>Speak Text</b>. Tap its arrow and check that Wait Until Finished is on.</li>' +
+'<li>Add <b>If</b> and set it to: Contents of URL, contains, Goodbye.</li>' +
+'<li>Add <b>Stop This Shortcut</b> right under the If. Delete Otherwise if you like.</li>' +
+'<li>Tap play, ask “What’s due next?”, and choose Always Allow. Say “that’s all” to end it.</li>' +
+'</ol>' +
+wide('Copy the link', { do: 'hey' }, 1) +
+'<p class="sm">The link lets anyone talk to your Murph, so keep it to yourself.</p></section>' +
+'<section data-part="hey.words"><h3>2. Teach your iPhone the words</h3><ol class="how">' +
+'<li>Open iPhone Settings, Accessibility, Vocal Shortcuts.</li>' +
+'<li>Tap Set Up Vocal Shortcuts, then pick Murph under Shortcuts.</li>' +
+'<li>Type Hey Murph and say it three times.</li>' +
+'</ol><p class="sm">For the lock screen: open the shortcut, tap the i, then Privacy, and turn on Allow Running When Locked.</p></section>' +
+'<section data-part="hey.mic"><h3>Stop the microphone question</h3><p class="sm">When you talk to Murph inside the app, your iPhone asks again each time the app starts. To stop it, open iPhone Settings, Apps, Safari, Microphone, and choose Allow. That lets every website you open in Safari use the microphone, not only this one.</p></section>',
+});
+A.hey = async () => {
+const text = api('heyKey').then((r) => new Blob([window.Planner.hey(JSON.parse(r).k)], { type: 'text/plain' }));
+try {
+await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]);
+toast('Copied. Now open Shortcuts.');
+} catch (e) {
+text.then(() => toast('Couldn’t copy it. Try again.'), oops);
+}
+};
 A.plink = () => {
 reveal(
 `<h2 id="sh">Your private link</h2><p>It opens your planner on any phone or browser. Anyone who has it can see everything, so keep it to yourself.</p><div class="acts">${btn('Disconnect', { do: 'poff' })}${btn('Copy it', { do: 'pcopy' }, 1)}</div>`,
