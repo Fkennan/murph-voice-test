@@ -2920,7 +2920,7 @@ align-items: center;
 <div id="dim"></div><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"></section>
 </div>
 
-<script src="live.js?5648373b" defer></script>
+<script src="live.js?88ee4bc6" defer></script>
 <script>
 {
 const DAY_MS = 864e5,
@@ -7505,16 +7505,18 @@ set = (k, v) => {
 const s = stk[stk.length - 1];
 (s.o = s.o || {})[k] = v;
 };
+function step(d) {
+if (navigator.standalone === true) return;
+try {
+history.pushState({ d }, '');
+} catch (e) {}
+}
 function push(n, a, o) {
 if (sheet.classList.contains('on')) shut();
 if (stk.length) stk[stk.length - 1].y = sub.scrollTop;
 stk.push(Object.assign({ n, a }, o));
 const d = stk.length,
-f = () => {
-try {
-history.pushState({ d }, '');
-} catch (e) {}
-};
+f = () => step(d);
 unw ? later.push(f) : f();
 show((o && o.dir) || 1);
 }
@@ -7559,9 +7561,7 @@ addEventListener('popstate', (e) => {
 if (unw) return rewound();
 const on = sheet.classList.contains('on');
 if ((goal.talk || on) && stk.length) {
-try {
-history.pushState({ d: stk.length }, '');
-} catch (e) {}
+step(stk.length);
 return goal.talk ? $('bye').click() : shut();
 }
 const d = (e.state || {}).d || 0;

@@ -285,7 +285,7 @@ window.MurphLive = (ui) => {
     } catch (e) {
       return finish(
         e.name === 'NotAllowedError'
-          ? 'The microphone is blocked. In Safari, tap the page menu by the address, then Website Settings, and allow Microphone.'
+          ? 'The microphone was not allowed. On your iPhone open Settings, Apps, Safari, Microphone, and choose Allow.'
           : 'The microphone would not start (' + e.name + ').',
       );
     }
